@@ -55,7 +55,7 @@ We include exploratory notebooks under `axbench/examples`, such as:
 |----------------------------------------|-------------------------------------------------------------------------------|
 | `basics.ipynb`                         | Analyzes basic geometry of learned dictionaries.                              |
 | `subspace_gazer.ipynb`                | Visualizes learned subspaces.                                                 |
-| `lang>subspace.ipynb`                 | Fine-tunes a hyper-network to map natural language to subspaces or steering vectors. |
+| `lang_to_subspace.ipynb`              | Fine-tunes a hyper-network to map natural language to subspaces or steering vectors. |
 | `platonic.ipynb`                      | Explores the platonic representation hypothesis in subspace learning.         |
 
 ---
