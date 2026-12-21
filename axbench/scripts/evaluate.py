@@ -104,7 +104,7 @@ def get_best_factors(aggregated_results):
     for result in aggregated_results:
         best_factors[result["concept_id"]] = {}
         for method, scores in result["results"]["LMJudgeEvaluator"].items():
-            best_factors[result["concept_id"]][method] = scores["factor"][np.argmax(scores["lm_judge_rating"])]
+            best_factors[result["concept_id"]][method] = scores["factor"][np.nanargmax(scores["lm_judge_rating"])]
     return best_factors
 
 def get_best_factors_rule(steered_data):
