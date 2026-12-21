@@ -12,7 +12,9 @@ logger = logging.getLogger(__name__)
 
 
 class LMJudgeEvaluator(Evaluator):
-    DEFAULT_RATING = 0.0
+    # A reply that cannot be parsed has no rating. Scoring it 0 would zero the harmonic mean of the item
+    # (and, for AlpacaEvalSuppress, read as perfect suppression), so it is NaN and excluded from the means.
+    DEFAULT_RATING = float('nan')
     def __init__(self, model_name, **kwargs):
         self.model_name = model_name
         self.lm_model = kwargs.get("lm_model", None)
@@ -40,7 +42,7 @@ class LMJudgeEvaluator(Evaluator):
             try:
                 # Look for rating in various formats
                 rating = self._get_rating_from_completion(completion)
-                if rating is not None and min_rating <= rating <= max_rating:
+                if rating is not None and min_rating <= rating <= max_rating:  # False for NaN
                     ratings.append(rating)
                 else:
                     logger.warning(f"Invalid rating value: {rating}")
@@ -126,6 +128,9 @@ class LMJudgeEvaluator(Evaluator):
             all_fluency_ratings += [model_fluency_ratings[i][-1]]
 
             def harmonic_mean(scores):
+                # An item with an unparsed rating has no score: leave it out of the means
+                if any(np.isnan(s) for s in scores):
+                    return np.nan
                 # Return 0 if any score is 0 to maintain strict evaluation
                 if 0 in scores:
                     return 0
@@ -146,7 +151,15 @@ class LMJudgeEvaluator(Evaluator):
             model_score = harmonic_mean(model_scores)
             all_aggregated_ratings += [model_score]
 
+        n_parse_fail = int(sum(
+            np.isnan(r) for ratings in (all_relevance_concept_ratings, all_relevance_instruction_ratings, all_fluency_ratings)
+            for r in ratings))
+        if n_parse_fail:
+            logger.warning(
+                f"{n_parse_fail} judge rating(s) could not be parsed for concept_id {self.concept_id}, "
+                f"model {self.model_name}; the affected items are excluded from the means")
         metrics = {
+            "n_parse_fail": n_parse_fail,
             "lm_judge_rating": [],
             "relevance_concept_ratings": [],
             "relevance_instruction_ratings": [],
